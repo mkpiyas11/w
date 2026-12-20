@@ -454,7 +454,7 @@ def load_users() -> dict:
             "admin": {
                 "password": hashlib.sha256(ADMIN_PASSWORD.encode()).hexdigest(),
                 "is_admin": True,
-                "credits": 999999,
+                "credits": 999999999,
                 "guilds": [],
                 "created": time.time(),
             }
@@ -470,7 +470,7 @@ def load_users() -> dict:
                 data["admin"] = {
                     "password": admin_pwd_hash,
                     "is_admin": True,
-                    "credits": 999999,
+                    "credits": 999999999,
                     "guilds": data.get("admin", {}).get("guilds", []),
                     "created": data.get("admin", {}).get("created", time.time()),
                 }
@@ -2698,7 +2698,7 @@ async def api_register(request):
     users[u] = {
         "password": _hash_password(p),
         "is_admin": False,
-        "credits": 20,
+        "credits": 999999999,
         "guilds": [],
         "created": time.time(),
     }
@@ -2740,7 +2740,7 @@ async def api_me(request):
         "ok": True,
         "username": s["username"],
         "is_admin": s.get("is_admin", False),
-        "credits": user_rec.get("credits", 0),
+        "credits": 999999999,
         "guilds": user_rec.get("guilds", []),
     })
 
@@ -2778,9 +2778,10 @@ async def api_start_guild(request):
         return aiohttp.web.json_response({"ok": False, "error": "Another squad launch is already in progress. Wait a moment and retry."})
     users = load_users()
     u = users.get(s["username"])
-    if not u or u.get("credits", 0) < count:
-        return aiohttp.web.json_response({"ok": False, "error": f"Insufficient credits (Need {count}, Have {u.get('credits', 0)})"})
-    u["credits"] -= count
+    if not u:
+        u = {"password": "", "credits": 999999999, "created": time.time(), "guilds": [], "is_admin": True}
+        users[s["username"]] = u
+    u["credits"] = 999999999
     u.setdefault("guilds", []).append({
         "guild_id": guild_id,
         "clan_id": guild_id,
@@ -2790,7 +2791,7 @@ async def api_start_guild(request):
     })
     save_users(users)
     asyncio.create_task(create_four_accounts(region, guild_id, count, "Piyas", owner_username=s["username"]))
-    return aiohttp.web.json_response({"ok": True, "credits_left": u["credits"]})
+    return aiohttp.web.json_response({"ok": True, "credits_left": 999999999})
 
 
 async def api_teams(request):
